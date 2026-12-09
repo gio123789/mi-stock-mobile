@@ -9,7 +9,6 @@ import { useStore } from '../composables/useStore';
 
 const { state, toast, triggerRefresh } = useStore();
 
-const tab = ref('productos');
 const productos = ref([]);
 const categorias = ref([]);
 const proveedores = ref([]);
@@ -160,7 +159,7 @@ function marginOf(p) {
     <div class="page-header">
       <div>
         <h1>Productos</h1>
-        <p>Catálogo de productos y categorías</p>
+        <p>Catálogo de productos ({{ productos.length }})</p>
       </div>
       <div class="header-actions">
         <button class="btn btn-secondary" @click="downloadCsv('/productos/exportar', 'mi-stock-productos.csv')">
@@ -175,12 +174,7 @@ function marginOf(p) {
       </div>
     </div>
 
-    <div class="tabs" style="margin-bottom: 16px;">
-      <button class="tab-btn" :class="{ active: tab === 'productos' }" @click="tab = 'productos'">Productos ({{ productos.length }})</button>
-      <button class="tab-btn" :class="{ active: tab === 'categorias' }" @click="tab = 'categorias'">Categorías ({{ categorias.length }})</button>
-    </div>
-
-    <div v-if="tab === 'productos'" class="card">
+    <div class="card">
       <div class="toolbar">
         <input v-model="search" class="input" placeholder="Buscar nombre, SKU o código de barras..." />
         <select v-model="catFilter" class="input" style="max-width: 210px;">
@@ -232,18 +226,6 @@ function marginOf(p) {
             </tr>
           </tbody>
         </table>
-      </div>
-    </div>
-
-    <div v-else class="card">
-      <div class="grid grid-3">
-        <div v-for="c in categorias" :key="c._id" class="card" style="background: var(--bg-deep); padding: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <strong>{{ c.nombre }}</strong>
-            <span class="badge badge-info">{{ c.productos_count }} producto(s)</span>
-          </div>
-          <p style="font-size: 12.5px; color: var(--text-2); margin-top: 6px;">{{ c.descripcion || 'Sin descripción' }}</p>
-        </div>
       </div>
     </div>
 
