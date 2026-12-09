@@ -1,9 +1,10 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import BaseModal from '../components/BaseModal.vue';
-import BarcodeLabel from '../components/BarcodeLabel.vue';
+import ProductQr from '../components/ProductQr.vue';
 import IonIcon from '../components/IonIcon.vue';
 import { api, downloadCsv, fmtMoney, fmtNum } from '../services/api';
+import { printQrLabel } from '../services/qr';
 import { useStore } from '../composables/useStore';
 
 const { state, toast, triggerRefresh } = useStore();
@@ -106,11 +107,20 @@ async function saveProduct() {
       await api.patch(`/productos/${editingId.value}`, { ...prodForm });
       toast('Producto actualizado correctamente', 'success');
     } else {
-      await api.post('/productos', { ...prodForm });
-      toast('Producto registrado y disponible en todas las sucursales', 'success');
+      const res = await api.post('/productos', { ...prodForm });
+      toast('Producto registrado. Imprime su etiqueta QR para escanearlo con la app.', 'success');
+      if (res && res.producto) barcodeProduct.value = res.producto;
     }
     prodModalOpen.value = false;
     triggerRefresh();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+async function printLabel(p) {
+  try {
+    await printQrLabel(p);
   } catch (err) {
     toast(err.message, 'error');
   }
@@ -209,8 +219,8 @@ function marginOf(p) {
               <td class="num">{{ p.stock_minimo }}</td>
               <td>
                 <div style="display: flex; gap: 5px;">
-                  <button class="btn btn-secondary btn-xs" title="Ver código de barras" @click="barcodeProduct = p">
-                    <IonIcon name="barcode" :size="13" />
+                  <button class="btn btn-secondary btn-xs" title="Ver etiqueta QR" @click="barcodeProduct = p">
+                    <IonIcon name="qr" :size="13" />
                   </button>
                   <button class="btn btn-secondary btn-xs" @click="openEditProduct(p)">Editar</button>
                   <button class="btn btn-danger btn-xs" @click="deactivateProduct(p._id)">Baja</button>
@@ -313,15 +323,16 @@ function marginOf(p) {
       </form>
     </BaseModal>
 
-    <!-- Modal Etiqueta Código de Barras -->
-    <BaseModal :open="!!barcodeProduct" :title="`Etiqueta y Código de Barras · ${barcodeProduct?.codigo || ''}`" @close="barcodeProduct = null">
+    <!-- Modal Etiqueta QR -->
+    <BaseModal :open="!!barcodeProduct" :title="`Etiqueta QR · ${barcodeProduct?.codigo || ''}`" @close="barcodeProduct = null">
       <div v-if="barcodeProduct" style="text-align: center; padding: 12px;">
         <h3 style="margin-bottom: 6px;">{{ barcodeProduct.nombre }}</h3>
         <p style="color: var(--text-2); margin-bottom: 16px;">{{ barcodeProduct.descripcion }} · <strong>{{ fmtMoney(barcodeProduct.precio_venta) }}</strong></p>
-        <BarcodeLabel :code="barcodeProduct.codigo_barras" />
-        <p style="font-size: 12px; color: var(--text2); margin-top: 16px;">
-          Código EAN-13 listo para impresión y escaneo.
+        <ProductQr :code="barcodeProduct.codigo_barras" :size="200" />
+        <p style="font-size: 12px; color: var(--text-2); margin-top: 16px;">
+          Escanéalo con la app Mi-Stock para abrir este producto.
         </p>
+        <button type="button" class="btn btn-primary" style="margin-top: 8px;" @click="printLabel(barcodeProduct)">Imprimir etiqueta</button>
       </div>
     </BaseModal>
   </div>

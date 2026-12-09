@@ -182,18 +182,3 @@ export function originMeta(origen) {
   return { cls: 'badge-muted', label: 'Web' };
 }
 
-export function buildBarcodeBars(code = '7501234567890') {
-  const str = String(code || '0000000000000');
-  const bars = [];
-  let x = 8;
-  for (let i = 0; i < str.length; i++) {
-    const n = str.charCodeAt(i);
-    const w1 = (n % 3) + 1;
-    const w2 = ((n >> 2) % 2) + 1;
-    bars.push({ x, w: w1 });
-    x += w1 + 2;
-    bars.push({ x, w: w2 });
-    x += w2 + 2;
-  }
-  return { width: Math.max(x + 8, 150), bars, code: str };
-}

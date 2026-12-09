@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import BaseModal from '../components/BaseModal.vue';
-import BarcodeLabel from '../components/BarcodeLabel.vue';
+import ProductQr from '../components/ProductQr.vue';
 import IonIcon from '../components/IonIcon.vue';
 import { api, fmtMoney, fmtNum, fmtDate } from '../services/api';
 import { useStore } from '../composables/useStore';
@@ -250,7 +250,7 @@ function openBarcodeModal() {
               · Mínimo: {{ barcodeResult.stock_minimo }} · Precio: {{ fmtMoney(barcodeResult.precio_venta) }}
             </div>
           </div>
-          <BarcodeLabel :code="barcodeResult.codigo_barras" />
+          <ProductQr :code="barcodeResult.codigo_barras" :size="120" />
         </div>
         <div style="display: flex; gap: 8px; margin-top: 14px;">
           <button class="btn btn-success btn-sm" @click="barcodeOpen = false; state.quickModal = { type: 'movement', payload: { tipo: 'entrada', producto_id: barcodeResult._id } }">Entrada</button>
