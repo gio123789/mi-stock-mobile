@@ -25,6 +25,7 @@ const compraForm = reactive({
 
 const provModal = ref(false);
 const provForm = reactive({ nombre: '', rfc: '', contacto: '', telefono: '', correo: '', direccion: '' });
+const editingProvId = ref(null);
 
 async function load() {
   const [cRes, prRes, pRes] = await Promise.all([
@@ -86,12 +87,48 @@ async function compraAct(id, accion) {
   }
 }
 
+function openNewProv() {
+  editingProvId.value = null;
+  Object.assign(provForm, { nombre: '', rfc: '', contacto: '', telefono: '', correo: '', direccion: '' });
+  provModal.value = true;
+}
+
+function openEditProv(p) {
+  editingProvId.value = p._id;
+  Object.assign(provForm, {
+    nombre: p.nombre || '',
+    rfc: p.rfc || '',
+    contacto: p.contacto || '',
+    telefono: p.telefono || '',
+    correo: p.correo || '',
+    direccion: p.direccion || '',
+  });
+  provModal.value = true;
+}
+
 async function submitProv() {
   try {
-    await api.post('/proveedores', { ...provForm });
-    toast('Proveedor registrado correctamente', 'success');
+    if (editingProvId.value) {
+      await api.patch(`/proveedores/${editingProvId.value}`, { ...provForm });
+      toast('Proveedor actualizado', 'success');
+    } else {
+      await api.post('/proveedores', { ...provForm });
+      toast('Proveedor registrado correctamente', 'success');
+    }
     Object.assign(provForm, { nombre: '', rfc: '', contacto: '', telefono: '', correo: '', direccion: '' });
+    editingProvId.value = null;
     provModal.value = false;
+    triggerRefresh();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+async function removeProv(p) {
+  if (!confirm(`¿Dar de baja al proveedor ${p.nombre}? Se conservará su historial de compras.`)) return;
+  try {
+    await api.del(`/proveedores/${p._id}`);
+    toast('Proveedor dado de baja', 'success');
     triggerRefresh();
   } catch (err) {
     toast(err.message, 'error');
@@ -107,7 +144,7 @@ async function submitProv() {
         <p>Órdenes de compra y proveedores</p>
       </div>
       <div class="header-actions">
-        <button class="btn btn-secondary" @click="provModal = true">Nuevo proveedor</button>
+        <button class="btn btn-secondary" @click="openNewProv">Nuevo proveedor</button>
         <button class="btn btn-primary" @click="openCompraModal">
           <IonIcon name="add" :size="15" />
           <span>Nueva compra</span>
@@ -156,7 +193,7 @@ async function submitProv() {
     <div v-else class="card">
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Proveedor</th><th>RFC</th><th>Contacto</th><th>Teléfono / Correo</th><th>Dirección</th><th>Órdenes</th></tr></thead>
+          <thead><tr><th>Proveedor</th><th>RFC</th><th>Contacto</th><th>Teléfono / Correo</th><th>Dirección</th><th>Órdenes</th><th>Acciones</th></tr></thead>
           <tbody>
             <tr v-for="p in proveedores" :key="p._id">
               <td><strong>{{ p.nombre }}</strong></td>
@@ -165,6 +202,12 @@ async function submitProv() {
               <td style="font-size: 12px;">{{ p.telefono }}<br /><span style="color: var(--cyan);">{{ p.correo }}</span></td>
               <td style="font-size: 12px; color: var(--text-2);">{{ p.direccion || '—' }}</td>
               <td class="num"><span class="badge badge-info">{{ p.compras_count }}</span></td>
+              <td>
+                <div style="display: flex; gap: 5px;">
+                  <button class="btn btn-secondary btn-xs" @click="openEditProv(p)">Editar</button>
+                  <button class="btn btn-danger btn-xs" @click="removeProv(p)">Baja</button>
+                </div>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -220,7 +263,7 @@ async function submitProv() {
       </form>
     </BaseModal>
 
-    <BaseModal :open="provModal" title="Registrar Nuevo Proveedor" @close="provModal = false">
+    <BaseModal :open="provModal" :title="editingProvId ? 'Editar Proveedor' : 'Registrar Nuevo Proveedor'" @close="provModal = false">
       <form @submit.prevent="submitProv">
         <div class="form-row">
           <div class="form-group"><label class="field-label">Nombre / Razón social *</label><input v-model="provForm.nombre" class="input" required /></div>
@@ -234,7 +277,7 @@ async function submitProv() {
         <div class="form-group"><label class="field-label">Dirección</label><input v-model="provForm.direccion" class="input" /></div>
         <div style="display: flex; justify-content: flex-end; gap: 10px;">
           <button type="button" class="btn btn-secondary" @click="provModal = false">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar proveedor</button>
+          <button type="submit" class="btn btn-primary">{{ editingProvId ? 'Guardar cambios' : 'Guardar proveedor' }}</button>
         </div>
       </form>
     </BaseModal>

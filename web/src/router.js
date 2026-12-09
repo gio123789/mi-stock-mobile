@@ -1209,7 +1209,9 @@ async function handleApi(req, res, url, port) {
   // ==================== 8.11 PROVEEDORES ====================
   if (req.method === 'GET' && (route === '/proveedores' || route === '/proveedores/buscar')) {
     const term = (q.get('q') || '').toLowerCase();
+    const incluirInactivos = q.get('incluir_inactivos') === 'true';
     const list = db.proveedores
+      .filter((p) => incluirInactivos || p.estado !== false)
       .filter((p) => !term || [p.nombre, p.rfc, p.correo, p.contacto].some((v) => String(v || '').toLowerCase().includes(term)))
       .map((p) => ({
         ...p,
@@ -1243,12 +1245,27 @@ async function handleApi(req, res, url, port) {
     const prov = db.proveedores.find((p) => p._id === m[1]);
     if (!prov) return send(res, 404, { mensaje: 'Proveedor no encontrado' });
     const body = await readBody(req);
+    if (body === null) return send(res, 400, { mensaje: 'JSON inválido' });
+    if (body.nombre !== undefined && !String(body.nombre).trim()) {
+      return errorValidation(res, { nombre: ['El nombre del proveedor es obligatorio'] });
+    }
     ['nombre', 'rfc', 'correo', 'telefono', 'direccion', 'contacto', 'estado'].forEach((k) => {
-      if (body?.[k] !== undefined) prov[k] = body[k];
+      if (body[k] !== undefined) prov[k] = typeof body[k] === 'string' ? body[k].trim() : body[k];
     });
+    if (body.rfc !== undefined) prov.rfc = String(prov.rfc || '').toUpperCase();
     prov.fecha_actualizacion = now();
+    logAudit(db, req, usuario, { modulo: 'Proveedores', accion: 'Actualizar', descripcion: `Actualizó proveedor ${prov.nombre}`, registro_id: prov._id });
     saveDb();
     return send(res, 200, { mensaje: 'Proveedor actualizado', proveedor: prov });
+  }
+  if (req.method === 'DELETE' && m) {
+    const prov = db.proveedores.find((p) => p._id === m[1]);
+    if (!prov) return send(res, 404, { mensaje: 'Proveedor no encontrado' });
+    prov.estado = false;
+    prov.fecha_actualizacion = now();
+    logAudit(db, req, usuario, { modulo: 'Proveedores', accion: 'Dar de baja', descripcion: `Dio de baja al proveedor ${prov.nombre} conservando su historial`, registro_id: prov._id });
+    saveDb();
+    return send(res, 200, { mensaje: 'Proveedor dado de baja (historial conservado)' });
   }
 
   // ==================== 8.10 COMPRAS ====================
@@ -1348,7 +1365,9 @@ async function handleApi(req, res, url, port) {
   // ==================== 8.12 CLIENTES ====================
   if (req.method === 'GET' && (route === '/clientes' || route === '/clientes/buscar')) {
     const term = (q.get('q') || '').toLowerCase();
+    const incluirInactivos = q.get('incluir_inactivos') === 'true';
     const list = db.clientes
+      .filter((c) => incluirInactivos || c.estado !== false)
       .filter((c) => !term || [c.nombre, c.apellidos, c.correo, c.rfc].some((v) => String(v || '').toLowerCase().includes(term)))
       .map((c) => ({
         ...c,
@@ -1376,6 +1395,36 @@ async function handleApi(req, res, url, port) {
     logAudit(db, req, usuario, { modulo: 'Clientes', accion: 'Registrar', descripcion: `Registró cliente ${cli.nombre} ${cli.apellidos}`, registro_id: cli._id });
     saveDb();
     return send(res, 201, { mensaje: 'Cliente registrado', cliente: cli });
+  }
+  m = match(/^\/clientes\/([^/]+)$/);
+  if (req.method === 'PATCH' && m) {
+    const cli = db.clientes.find((c) => c._id === m[1]);
+    if (!cli) return send(res, 404, { mensaje: 'Cliente no encontrado' });
+    const body = await readBody(req);
+    if (body === null) return send(res, 400, { mensaje: 'JSON inválido' });
+    if (body.nombre !== undefined && !String(body.nombre).trim()) {
+      return errorValidation(res, { nombre: ['El nombre del cliente es obligatorio'] });
+    }
+    ['nombre', 'apellidos', 'correo', 'telefono', 'direccion', 'rfc'].forEach((k) => {
+      if (body[k] !== undefined) cli[k] = String(body[k] ?? '').trim();
+    });
+    if (body.rfc !== undefined) cli.rfc = cli.rfc.toUpperCase();
+    cli.fecha_actualizacion = now();
+    logAudit(db, req, usuario, { modulo: 'Clientes', accion: 'Actualizar', descripcion: `Actualizó cliente ${cli.nombre} ${cli.apellidos}`, registro_id: cli._id });
+    saveDb();
+    return send(res, 200, { mensaje: 'Cliente actualizado', cliente: cli });
+  }
+  if (req.method === 'DELETE' && m) {
+    const cli = db.clientes.find((c) => c._id === m[1]);
+    if (!cli) return send(res, 404, { mensaje: 'Cliente no encontrado' });
+    if (cli.rfc === 'XAXX010101000') {
+      return send(res, 400, { mensaje: 'El cliente Público General no se puede dar de baja: se usa en las ventas de mostrador.' });
+    }
+    cli.estado = false;
+    cli.fecha_actualizacion = now();
+    logAudit(db, req, usuario, { modulo: 'Clientes', accion: 'Dar de baja', descripcion: `Dio de baja al cliente ${cli.nombre} ${cli.apellidos} conservando su historial`, registro_id: cli._id });
+    saveDb();
+    return send(res, 200, { mensaje: 'Cliente dado de baja (historial conservado)' });
   }
 
   // ==================== 8.13 VENTAS, TICKETS Y DEVOLUCIONES ====================

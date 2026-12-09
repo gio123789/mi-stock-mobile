@@ -26,6 +26,7 @@ const cart = ref([]);
 
 const cliModal = ref(false);
 const cliForm = reactive({ nombre: '', apellidos: '', correo: '', telefono: '', rfc: '', direccion: '' });
+const editingCliId = ref(null);
 
 async function load() {
   const [vRes, cRes, pRes] = await Promise.all([
@@ -110,12 +111,48 @@ async function returnSale(id) {
   }
 }
 
+function openNewClient() {
+  editingCliId.value = null;
+  Object.assign(cliForm, { nombre: '', apellidos: '', correo: '', telefono: '', rfc: '', direccion: '' });
+  cliModal.value = true;
+}
+
+function openEditClient(c) {
+  editingCliId.value = c._id;
+  Object.assign(cliForm, {
+    nombre: c.nombre || '',
+    apellidos: c.apellidos || '',
+    correo: c.correo || '',
+    telefono: c.telefono || '',
+    rfc: c.rfc || '',
+    direccion: c.direccion || '',
+  });
+  cliModal.value = true;
+}
+
 async function saveClient() {
   try {
-    await api.post('/clientes', { ...cliForm });
-    toast('Cliente registrado', 'success');
+    if (editingCliId.value) {
+      await api.patch(`/clientes/${editingCliId.value}`, { ...cliForm });
+      toast('Cliente actualizado', 'success');
+    } else {
+      await api.post('/clientes', { ...cliForm });
+      toast('Cliente registrado', 'success');
+    }
     Object.assign(cliForm, { nombre: '', apellidos: '', correo: '', telefono: '', rfc: '', direccion: '' });
+    editingCliId.value = null;
     cliModal.value = false;
+    triggerRefresh();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+async function removeClient(c) {
+  if (!confirm(`¿Dar de baja a ${c.nombre} ${c.apellidos || ''}? Se conservará su historial de ventas.`)) return;
+  try {
+    await api.del(`/clientes/${c._id}`);
+    toast('Cliente dado de baja', 'success');
     triggerRefresh();
   } catch (err) {
     toast(err.message, 'error');
@@ -135,7 +172,7 @@ async function saveClient() {
           <IonIcon name="download" :size="15" />
           <span>Exportar CSV</span>
         </button>
-        <button class="btn btn-secondary" @click="cliModal = true">Nuevo cliente</button>
+        <button class="btn btn-secondary" @click="openNewClient">Nuevo cliente</button>
         <button class="btn btn-primary" @click="openSaleModal">
           <IonIcon name="receipt" :size="15" />
           <span>Nueva venta</span>
@@ -180,7 +217,7 @@ async function saveClient() {
     <div v-else class="card">
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Nombre</th><th>RFC</th><th>Correo</th><th>Teléfono</th><th>Dirección</th><th>Compras</th></tr></thead>
+          <thead><tr><th>Nombre</th><th>RFC</th><th>Correo</th><th>Teléfono</th><th>Dirección</th><th>Compras</th><th>Acciones</th></tr></thead>
           <tbody>
             <tr v-for="c in clientes" :key="c._id">
               <td><strong>{{ c.nombre }} {{ c.apellidos }}</strong></td>
@@ -189,6 +226,12 @@ async function saveClient() {
               <td>{{ c.telefono || '—' }}</td>
               <td style="font-size: 12px; color: var(--text-2);">{{ c.direccion || '—' }}</td>
               <td class="num"><span class="badge badge-info">{{ c.ventas_count }}</span></td>
+              <td>
+                <div style="display: flex; gap: 5px;">
+                  <button class="btn btn-secondary btn-xs" @click="openEditClient(c)">Editar</button>
+                  <button v-if="c.rfc !== 'XAXX010101000'" class="btn btn-danger btn-xs" @click="removeClient(c)">Baja</button>
+                </div>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -253,8 +296,8 @@ async function saveClient() {
       </div>
     </BaseModal>
 
-    <!-- Modal Nuevo Cliente -->
-    <BaseModal :open="cliModal" title="Registrar Nuevo Cliente" @close="cliModal = false">
+    <!-- Modal Cliente (alta y edición) -->
+    <BaseModal :open="cliModal" :title="editingCliId ? 'Editar Cliente' : 'Registrar Nuevo Cliente'" @close="cliModal = false">
       <form @submit.prevent="saveClient">
         <div class="form-row">
           <div class="form-group"><label class="field-label">Nombre *</label><input v-model="cliForm.nombre" class="input" required /></div>
@@ -270,7 +313,7 @@ async function saveClient() {
         </div>
         <div style="display: flex; justify-content: flex-end; gap: 10px;">
           <button type="button" class="btn btn-secondary" @click="cliModal = false">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar cliente</button>
+          <button type="submit" class="btn btn-primary">{{ editingCliId ? 'Guardar cambios' : 'Guardar cliente' }}</button>
         </div>
       </form>
     </BaseModal>
