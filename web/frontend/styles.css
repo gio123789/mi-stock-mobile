@@ -763,7 +763,7 @@ tbody tr:hover { background: var(--card-hover); }
 .ticket-row { display: flex; justify-content: space-between; gap: 10px; margin: 4px 0; }
 
 .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); }
-.barcode-box { background: #FFFFFF; color: #000000; padding: 10px 14px; border-radius: var(--r-sm); display: inline-flex; flex-direction: column; align-items: center; }
+.qr-box { background: #FFFFFF; color: #000000; padding: 10px 14px; border-radius: var(--r-sm); display: inline-flex; flex-direction: column; align-items: center; }
 
 @media (max-width: 1100px) {
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
