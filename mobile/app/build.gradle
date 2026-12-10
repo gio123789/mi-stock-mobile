@@ -11,11 +11,6 @@ def localFile = rootProject.file('local.properties')
 if (localFile.exists()) localFile.withInputStream { localProps.load(it) }
 def debugApiBaseUrl = (localProps.getProperty('mistock.debugApiBaseUrl') ?: apiBaseUrl).toString()
 
-// Solo debug: la app entra sola con el usuario de prueba del mock-server.
-// Para desactivarlo, deja MISTOCK_DEMO_EMAIL vacío en gradle.properties.
-def demoEmail = (findProperty('MISTOCK_DEMO_EMAIL') ?: '').toString()
-def demoPassword = (findProperty('MISTOCK_DEMO_PASSWORD') ?: '').toString()
-
 android {
     // El paquete Java es com.mistock.mobile, igual que el applicationId.
     namespace = 'com.mistock.mobile'
@@ -30,8 +25,6 @@ android {
         versionCode = 2
         versionName = "2.0.0"
         buildConfigField "String", "API_BASE_URL", "\"${apiBaseUrl}\""
-        buildConfigField "String", "DEMO_EMAIL", "\"\""
-        buildConfigField "String", "DEMO_PASSWORD", "\"\""
     }
 
     // debug.keystore es una copia de smartwatch/app/debug.keystore (keystore debug público
@@ -50,8 +43,6 @@ android {
         debug {
             signingConfig = signingConfigs.debug
             buildConfigField "String", "API_BASE_URL", "\"${debugApiBaseUrl}\""
-            buildConfigField "String", "DEMO_EMAIL", "\"${demoEmail}\""
-            buildConfigField "String", "DEMO_PASSWORD", "\"${demoPassword}\""
         }
         release {
             minifyEnabled = false

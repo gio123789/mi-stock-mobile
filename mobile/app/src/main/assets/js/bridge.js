@@ -78,8 +78,6 @@
       defaultApiBaseUrl: WEB_DEFAULT_API,
       version: 'web',
       platform: 'web',
-      // Vista previa: abrir index.html?demo para entrar solo con el usuario del mock.
-      autoLogin: /[?&]demo\b/.test(location.search) ? { email: 'operario@mistock.com', password: 'MiPassword123' } : null,
     }),
     getInsets: () => ({ top: 0, bottom: 0 }),
     setApiBaseUrl: (url) => {

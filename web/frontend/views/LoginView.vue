@@ -18,12 +18,6 @@ const recoverEmail = ref('');
 const recoverMsg = ref('');
 const recoverErr = ref('');
 
-const demos = [
-  { label: 'Admin', email: 'admin@mistock.com', pass: 'Admin123' },
-  { label: 'Operario', email: 'operario@mistock.com', pass: 'MiPassword123' },
-  { label: 'Encargado', email: 'encargado@mistock.com', pass: 'MiPassword123' },
-];
-
 async function submitLogin() {
   error.value = '';
   busy.value = true;
@@ -37,12 +31,6 @@ async function submitLogin() {
   } finally {
     busy.value = false;
   }
-}
-
-function quickLogin(d) {
-  email.value = d.email;
-  password.value = d.pass;
-  submitLogin();
 }
 
 async function submitRecover() {
@@ -121,15 +109,6 @@ async function submitRecover() {
           </button>
         </div>
 
-        <div class="demo-accounts">
-          <div class="demo-accounts-label">Acceso rápido</div>
-          <div class="demo-chips">
-            <button v-for="d in demos" :key="d.email" type="button" class="demo-chip" @click="quickLogin(d)">
-              <strong>{{ d.label }}</strong>
-              <span>{{ d.email }}</span>
-            </button>
-          </div>
-        </div>
       </div>
 
       <div class="auth-footer">

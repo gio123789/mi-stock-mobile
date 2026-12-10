@@ -12,8 +12,6 @@ Aviso de privacidad (solo la primera vez) → inicio de sesión → elegir sucur
 - Acciones rápidas: Escanear (escáner de Google Play services), Entrada, Salida, Historial, y Buscar manualmente.
 - Stock bajo (alertas no leídas), detalle del producto, registrar entradas y salidas, alertas y kardex por producto.
 
-**Build debug: entra sola.** Con `MISTOCK_DEMO_EMAIL` / `MISTOCK_DEMO_PASSWORD` en `gradle.properties` (por defecto el usuario del mock), la app debug se salta el aviso y el login, inicia sesión, elige la sucursal del usuario y abre Inicio. La build release nunca incluye esas credenciales. Para desactivarlo, deja `MISTOCK_DEMO_EMAIL` vacío.
-
 ## Estructura
 
 ```
