@@ -17,9 +17,9 @@ object ApiClient {
     private val executor = Executors.newFixedThreadPool(2)
     private val JSON = "application/json; charset=utf-8".toMediaType()
     private val http = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .writeTimeout(15, TimeUnit.SECONDS)
+        .connectTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .writeTimeout(60, TimeUnit.SECONDS)
         // Un POST de inventario nunca se reintenta solo: evita movimientos duplicados.
         .retryOnConnectionFailure(false)
         .build()
