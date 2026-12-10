@@ -91,9 +91,6 @@ final class NativeBridge {
                     .put("defaultApiBaseUrl", BuildConfig.API_BASE_URL.replaceAll("/+$", ""))
                     .put("version", BuildConfig.VERSION_NAME)
                     .put("platform", "android")
-                    .put("autoLogin", BuildConfig.DEBUG && !BuildConfig.DEMO_EMAIL.isEmpty()
-                            ? new JSONObject().put("email", BuildConfig.DEMO_EMAIL).put("password", BuildConfig.DEMO_PASSWORD)
-                            : JSONObject.NULL)
                     .toString();
         } catch (Exception e) {
             return "{}";

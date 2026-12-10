@@ -3,8 +3,6 @@
    Mismas pantallas y flujo que la app Expo anterior:
    aviso de privacidad (1a vez) → login → sucursal → inicio.
    Al elegir sucursal, la sesión se envía al reloj Wear OS.
-   En la build debug la app puede entrar sola con el usuario de prueba
-   (ver MISTOCK_DEMO_EMAIL en mobile/gradle.properties).
    ========================================= */
 (function () {
   'use strict';
@@ -225,13 +223,6 @@
     clearLocalSession();
     openModals().forEach((m) => closeModal(m.id));
     hideLoader();
-    // Build debug: vuelve a entrar sola (p. ej. después de reiniciar el mock-server).
-    const demo = Bridge.getConfig().autoLogin;
-    if (demo && demo.email) {
-      go('splashScreen', {}, { reset: true });
-      autoLogin(demo);
-      return;
-    }
     go('loginScreen', {}, { reset: true });
     toast('Tu sesión expiró. Inicia sesión de nuevo.', 'error', 4000);
   });
@@ -277,26 +268,6 @@
     enterApp();
   }
 
-  /**
-   * Solo build debug: entra con el usuario de prueba y elige su sucursal
-   * (o la primera). Si algo falla, se queda en el login para hacerlo a mano.
-   */
-  async function autoLogin(demo) {
-    $('splashStatus').innerHTML = '<div class="spinner"></div><div>Entrando con el usuario de prueba...</div>';
-    try {
-      const user = await doLogin(demo.email, demo.password);
-      const branches = await Api.branchService.getBranches();
-      const branch = branches.find((b) => String(b.id) === String(user.branchId)) || branches[0];
-      if (!branch) { go('branchScreen', {}, { reset: true }); return; }
-      selectBranch(branch);
-    } catch (err) {
-      clearLocalSession();
-      go('loginScreen', {}, { reset: true });
-      toast(`No se pudo entrar con el usuario de prueba: ${(err && err.message) || 'error'}`, 'error', 5000);
-    } finally {
-      $('splashStatus').innerHTML = '';
-    }
-  }
 
   // ─── AVISO DE PRIVACIDAD ───────────────────────────────────────────────────
 
@@ -985,8 +956,6 @@
       state.branch = session.branch || null;
       if (state.branch) enterApp();
       else go('branchScreen', {}, { reset: true });
-    } else if (config.autoLogin && config.autoLogin.email) {
-      await autoLogin(config.autoLogin);
     } else if (store.get(STORAGE_KEYS.consentAccepted) !== 'true') {
       go('consentScreen', {}, { reset: true });
     } else {
