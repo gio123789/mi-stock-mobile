@@ -703,7 +703,7 @@ function buildSeedData() {
       limite_usuarios: 25,
       limite_sucursales: 20,
       limite_productos: 5000,
-      funcionalidades: ['Sucursales interconectadas en MongoDB', 'Transferencias entre sucursales', 'App Móvil + Wear OS en tiempo real', 'Compras, Ventas y Tickets', 'Respaldos MongoDB JSON desde el panel', 'Auditoría y exportación CSV'],
+      funcionalidades: ['Sucursales interconectadas en MongoDB', 'Transferencias entre sucursales', 'App Móvil + Wear OS en tiempo real', 'Compras, Ventas y Tickets', 'Respaldos MongoDB JSON desde el panel', 'Auditoría y exportación a Excel'],
       estado: true,
       fecha_creacion: daysAgo(120),
       fecha_actualizacion: now,

@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import BaseModal from '../components/BaseModal.vue';
 import TicketModal from '../components/TicketModal.vue';
 import IonIcon from '../components/IonIcon.vue';
-import { api, downloadCsv, fmtMoney, fmtDate, statusMeta } from '../services/api';
+import { api, downloadFile, fmtMoney, fmtDate, statusMeta } from '../services/api';
 import { useStore } from '../composables/useStore';
 
 const { state, toast, triggerRefresh } = useStore();
@@ -168,9 +168,9 @@ async function removeClient(c) {
         <p>Registro de ventas, tickets y clientes</p>
       </div>
       <div class="header-actions">
-        <button class="btn btn-secondary" @click="downloadCsv('/reportes/exportar', 'mi-stock-ventas.csv', { tipo: 'ventas' })">
+        <button class="btn btn-secondary" @click="downloadFile('/reportes/exportar', 'mi-stock-ventas.xlsx', { tipo: 'ventas' })">
           <IonIcon name="download" :size="15" />
-          <span>Exportar CSV</span>
+          <span>Exportar Excel</span>
         </button>
         <button class="btn btn-secondary" @click="openNewClient">Nuevo cliente</button>
         <button class="btn btn-primary" @click="openSaleModal">

@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import BaseModal from '../components/BaseModal.vue';
 import ProductQr from '../components/ProductQr.vue';
 import IonIcon from '../components/IonIcon.vue';
-import { api, downloadCsv, fmtMoney, fmtNum } from '../services/api';
+import { api, downloadFile, fmtMoney, fmtNum } from '../services/api';
 import { printQrLabel } from '../services/qr';
 import { useStore } from '../composables/useStore';
 
@@ -162,9 +162,9 @@ function marginOf(p) {
         <p>Catálogo de productos ({{ productos.length }})</p>
       </div>
       <div class="header-actions">
-        <button class="btn btn-secondary" @click="downloadCsv('/productos/exportar', 'mi-stock-productos.csv')">
+        <button class="btn btn-secondary" @click="downloadFile('/productos/exportar', 'mi-stock-productos.xlsx')">
           <IonIcon name="download" :size="15" />
-          <span>Exportar CSV</span>
+          <span>Exportar Excel</span>
         </button>
         <button class="btn btn-secondary" @click="catModalOpen = true">Nueva categoría</button>
         <button class="btn btn-primary" @click="openCreateProduct">
