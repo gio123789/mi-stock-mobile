@@ -1,0 +1,25 @@
+# Publica la web en Render cada vez que llega un cambio de web/ a master.
+# La URL del Deploy Hook vive en el secreto RENDER_DEPLOY_HOOK del repositorio.
+name: Desplegar web en Render
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'web/**'
+      - 'render.yaml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Llamar al Deploy Hook de Render
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "Falta el secreto RENDER_DEPLOY_HOOK" >&2
+            exit 1
+          fi
+          curl -fsS -X POST "$HOOK"
