@@ -3,7 +3,7 @@ import { onMounted, ref, watch } from 'vue';
 import BranchChart from '../components/BranchChart.vue';
 import CategoryDonut from '../components/CategoryDonut.vue';
 import IonIcon from '../components/IonIcon.vue';
-import { api, downloadCsv, fmtMoney, fmtNum } from '../services/api';
+import { api, downloadFile, fmtMoney, fmtNum } from '../services/api';
 import { useStore } from '../composables/useStore';
 
 const { state } = useStore();
@@ -18,7 +18,7 @@ onMounted(load);
 watch(() => [state.branchId, state.refreshTick], load);
 
 function exp(tipo) {
-  downloadCsv('/reportes/exportar', `mi-stock-${tipo}.csv`, { tipo });
+  downloadFile('/reportes/exportar', `mi-stock-${tipo}.xlsx`, { tipo });
 }
 </script>
 
@@ -27,7 +27,7 @@ function exp(tipo) {
     <div class="page-header">
       <div>
         <h1>Reportes</h1>
-        <p>Resumen financiero y exportación a CSV</p>
+        <p>Resumen financiero y exportación a Excel</p>
       </div>
       <div class="header-actions">
         <button class="btn btn-secondary" @click="exp('inventario')"><IonIcon name="download" :size="14" /><span>Inventario</span></button>

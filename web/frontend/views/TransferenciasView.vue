@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
-import { api, downloadCsv, fmtDate, statusMeta } from '../services/api';
+import { api, downloadFile, fmtDate, statusMeta } from '../services/api';
 import IonIcon from '../components/IonIcon.vue';
 import { useStore } from '../composables/useStore';
 
@@ -30,8 +30,8 @@ async function act(id, accion) {
   }
 }
 
-function exportCsv() {
-  downloadCsv('/reportes/exportar', 'mi-stock-transferencias.csv', { tipo: 'transferencias' });
+function exportExcel() {
+  downloadFile('/reportes/exportar', 'mi-stock-transferencias.xlsx', { tipo: 'transferencias' });
 }
 </script>
 
@@ -43,9 +43,9 @@ function exportCsv() {
         <p>Traslado de mercancía entre sucursales</p>
       </div>
       <div class="header-actions">
-        <button class="btn btn-secondary" @click="exportCsv">
+        <button class="btn btn-secondary" @click="exportExcel">
           <IonIcon name="download" :size="15" />
-          <span>Exportar CSV</span>
+          <span>Exportar Excel</span>
         </button>
         <button class="btn btn-primary" @click="state.quickModal = { type: 'transfer', payload: {} }">
           <IonIcon name="swap" :size="15" />

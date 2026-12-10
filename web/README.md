@@ -53,8 +53,8 @@ Plataforma Web administrativa construida en **Vue.js 3 (`<script setup>`) + Vite
 - **Inventario & Kardex**: Entradas, salidas, ajustes, consulta por código de barras (`7501234567890`–`7501234567901`), soporte `Idempotency-Key` y Kardex por producto.
 - **Transferencias entre Sucursales**: Ciclo completo `pendiente → enviada → recibida / cancelada` con actualización automática de existencias y movimientos.
 - **Conteos Físicos**: Auditoría de existencia sistema vs física con ajuste automático opcional.
-- **Productos & Categorías**: Catálogo maestro, generador visual de códigos de barras y exportación CSV.
+- **Productos & Categorías**: Catálogo maestro, etiqueta QR por producto y exportación a Excel (.xlsx).
 - **Compras & Proveedores**: Órdenes de compra con recepción automática al inventario de la sucursal.
 - **Ventas, Tickets & Clientes**: Punto de venta con cálculo de IVA, ticket digital imprimible (`TCK-XXXX`), cancelación y devoluciones.
-- **Reportes, Usuarios/Roles, Sesiones, Auditoría y Configuración SaaS**: Exportación CSV, control RBAC, revocación de sesiones, bitácora inmutable y planes SaaS.
+- **Reportes, Usuarios/Roles, Sesiones, Auditoría y Configuración SaaS**: Exportación a Excel (.xlsx), control RBAC, revocación de sesiones, bitácora inmutable y planes SaaS.
 - **Hub App Móvil & Smartwatch**: URLs listas para copiar, contrato `/api/v1` y simulador en vivo de movimientos desde Android / Wear OS.

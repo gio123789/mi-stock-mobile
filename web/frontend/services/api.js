@@ -86,14 +86,14 @@ export const api = {
   del: (p, extra) => request('DELETE', p, extra),
 };
 
-export async function downloadCsv(path, filename, query = {}) {
+export async function downloadFile(path, filename, query = {}) {
   const qs = new URLSearchParams(
     Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')
   ).toString();
   const res = await fetch(`${API_BASE}${path}${qs ? '?' + qs : ''}`, {
     headers: { Authorization: `Bearer ${getToken()}` },
   });
-  if (!res.ok) throw new Error('No se pudo exportar el archivo CSV');
+  if (!res.ok) throw new Error('No se pudo descargar el archivo de Excel');
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

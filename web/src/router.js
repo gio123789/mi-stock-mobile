@@ -4,6 +4,7 @@ const os = require('os');
 const { getDb, saveDb, resetDb, getMongoStatus, importBackupPayload, EMPRESA_ID } = require('./db');
 const { hashPassword, verifyPassword, generateToken, oid } = require('./auth');
 const sse = require('./sse');
+const { buildXlsx, xlsxHeaders } = require('./excel');
 
 const idempotencyStore = new Map();
 const recoveryCodes = new Map();
@@ -251,14 +252,6 @@ function applyStockMovement(db, req, usuario, { producto_id, sucursal_id, tipo, 
   saveDb();
   sse.broadcast('movement', { movimiento: mov, origen });
   return { movimiento: mov, inventario: inv };
-}
-
-function toCsv(headers, rows) {
-  const esc = (v) => {
-    const s = String(v ?? '');
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n');
 }
 
 async function handleApi(req, res, url, port) {
@@ -715,15 +708,21 @@ async function handleApi(req, res, url, port) {
 
   // ==================== 8.8 PRODUCTOS ====================
   if (req.method === 'GET' && route === '/productos/exportar') {
-    const headers = ['Código', 'Código de Barras', 'Nombre', 'Categoría', 'Precio Venta', 'Costo', 'Stock Mínimo', 'Stock Total'];
     const rows = db.productos.map((p) => {
       const ep = enrichProduct(db, p);
-      return [ep.codigo, ep.codigo_barras, ep.nombre, ep.categoria || '', ep.precio_venta, ep.costo, ep.stock_minimo, ep.stock_total];
+      return [ep.codigo, ep.codigo_barras, ep.nombre, ep.categoria || '', ep.precio_venta, ep.costo, ep.stock_minimo, ep.stock_total, ep.estado === false ? 'Inactivo' : 'Activo'];
     });
-    return send(res, 200, toCsv(headers, rows), {
-      'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': 'attachment; filename="mi-stock-productos.csv"',
+    const xlsx = await buildXlsx({
+      title: 'Catálogo de productos',
+      sheetName: 'Productos',
+      columns: [
+        { header: 'Código' }, { header: 'Código de barras (QR)' }, { header: 'Nombre' }, { header: 'Categoría' },
+        { header: 'Precio venta', type: 'money' }, { header: 'Costo', type: 'money' },
+        { header: 'Stock mínimo', type: 'int' }, { header: 'Stock total', type: 'int' }, { header: 'Estado' },
+      ],
+      rows,
     });
+    return send(res, 200, xlsx, xlsxHeaders('mi-stock-productos.xlsx'));
   }
 
   if (req.method === 'GET' && (route === '/productos' || route === '/productos/buscar')) {
@@ -1729,36 +1728,57 @@ async function handleApi(req, res, url, port) {
 
   if (req.method === 'GET' && route === '/reportes/exportar') {
     const tipo = q.get('tipo') || 'inventario';
+    const sucursalNombre = (id) => db.sucursales.find((s) => s._id === id)?.nombre || '';
+    let spec;
     if (tipo === 'movimientos') {
-      const csv = toCsv(
-        ['Fecha', 'Tipo', 'Origen', 'Sucursal', 'Producto', 'Cantidad', 'Stock Anterior', 'Stock Actual', 'Usuario', 'Motivo'],
-        db.movimientos.map((mv) => [mv.fecha, mv.tipo, mv.origen || 'web', mv.sucursal_nombre || '', mv.producto_nombre, mv.cantidad, mv.stock_anterior, mv.stock_actual, mv.usuario_nombre, mv.motivo])
-      );
-      return send(res, 200, csv, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="mi-stock-movimientos.csv"' });
+      spec = {
+        title: 'Movimientos de inventario',
+        sheetName: 'Movimientos',
+        columns: [
+          { header: 'Fecha', type: 'date' }, { header: 'Tipo' }, { header: 'Origen' }, { header: 'Sucursal' }, { header: 'Producto' },
+          { header: 'Cantidad', type: 'int' }, { header: 'Stock anterior', type: 'int' }, { header: 'Stock actual', type: 'int' },
+          { header: 'Usuario' }, { header: 'Motivo' },
+        ],
+        rows: db.movimientos.map((mv) => [mv.fecha, mv.tipo, mv.origen || 'web', mv.sucursal_nombre || sucursalNombre(mv.sucursal_id), mv.producto_nombre, mv.cantidad, mv.stock_anterior, mv.stock_actual, mv.usuario_nombre, mv.motivo]),
+      };
+    } else if (tipo === 'ventas') {
+      spec = {
+        title: 'Ventas',
+        sheetName: 'Ventas',
+        columns: [
+          { header: 'Folio' }, { header: 'Fecha', type: 'date' }, { header: 'Sucursal' }, { header: 'Método de pago' },
+          { header: 'Subtotal', type: 'money' }, { header: 'Impuestos', type: 'money' }, { header: 'Total', type: 'money' }, { header: 'Estado' },
+        ],
+        rows: db.ventas.map((v) => [v.folio, v.fecha_venta, sucursalNombre(v.sucursal_id), v.metodo_pago, v.subtotal, v.impuestos, v.total, v.estado]),
+      };
+    } else if (tipo === 'transferencias') {
+      spec = {
+        title: 'Transferencias entre sucursales',
+        sheetName: 'Transferencias',
+        columns: [
+          { header: 'Folio' }, { header: 'Origen' }, { header: 'Destino' }, { header: 'Estado' }, { header: 'Productos', width: 50 },
+          { header: 'Fecha de creación', type: 'date' }, { header: 'Fecha de recepción', type: 'date' },
+        ],
+        rows: db.transferencias.map((t) => [t.folio, sucursalNombre(t.sucursal_origen_id), sucursalNombre(t.sucursal_destino_id), t.estado, (t.productos || []).map((p) => `${p.nombre} x${p.cantidad}`).join('; '), t.fecha_creacion, t.fecha_recepcion || '']),
+      };
+    } else {
+      spec = {
+        title: 'Inventario por sucursal',
+        sheetName: 'Inventario',
+        columns: [
+          { header: 'Sucursal' }, { header: 'SKU' }, { header: 'Producto' }, { header: 'Existencia', type: 'int' }, { header: 'Stock mínimo', type: 'int' },
+          { header: 'Ubicación' }, { header: 'Costo unitario', type: 'money' }, { header: 'Valor total', type: 'money' },
+        ],
+        rows: db.inventario.map((i) => {
+          const p = db.productos.find((x) => x._id === i.producto_id);
+          const costo = Number(p?.costo ?? 0);
+          return [sucursalNombre(i.sucursal_id), p?.codigo || '', p?.nombre || '', i.existencia, p?.stock_minimo ?? 0, i.ubicacion || '', costo, Number((costo * Number(i.existencia || 0)).toFixed(2))];
+        }),
+      };
+      if (tipo !== 'inventario') return send(res, 400, { mensaje: `Tipo de reporte desconocido: ${tipo}` });
     }
-    if (tipo === 'ventas') {
-      const csv = toCsv(
-        ['Folio', 'Fecha', 'Sucursal', 'Método Pago', 'Subtotal', 'Impuestos', 'Total', 'Estado'],
-        db.ventas.map((v) => [v.folio, v.fecha_venta, db.sucursales.find((s) => s._id === v.sucursal_id)?.nombre || '', v.metodo_pago, v.subtotal, v.impuestos, v.total, v.estado])
-      );
-      return send(res, 200, csv, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="mi-stock-ventas.csv"' });
-    }
-    if (tipo === 'transferencias') {
-      const csv = toCsv(
-        ['Folio', 'Origen', 'Destino', 'Estado', 'Productos', 'Fecha Creación', 'Fecha Recepción'],
-        db.transferencias.map((t) => [t.folio, db.sucursales.find((s) => s._id === t.sucursal_origen_id)?.nombre || '', db.sucursales.find((s) => s._id === t.sucursal_destino_id)?.nombre || '', t.estado, t.productos.map((p) => `${p.nombre} x${p.cantidad}`).join('; '), t.fecha_creacion, t.fecha_recepcion || ''])
-      );
-      return send(res, 200, csv, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="mi-stock-transferencias.csv"' });
-    }
-    const csv = toCsv(
-      ['Sucursal', 'SKU', 'Producto', 'Existencia', 'Stock Mínimo', 'Ubicación', 'Costo Unitario', 'Valor Total'],
-      db.inventario.map((i) => {
-        const p = db.productos.find((x) => x._id === i.producto_id);
-        const s = db.sucursales.find((x) => x._id === i.sucursal_id);
-        return [s?.nombre || '', p?.codigo || '', p?.nombre || '', i.existencia, p?.stock_minimo ?? 0, i.ubicacion || '', p?.costo ?? 0, ((p?.costo ?? 0) * i.existencia).toFixed(2)];
-      })
-    );
-    return send(res, 200, csv, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="mi-stock-inventario.csv"' });
+    const xlsx = await buildXlsx(spec);
+    return send(res, 200, xlsx, xlsxHeaders(`mi-stock-${tipo}.xlsx`));
   }
 
   // ==================== 8.16 CONFIGURACIÓN ====================
