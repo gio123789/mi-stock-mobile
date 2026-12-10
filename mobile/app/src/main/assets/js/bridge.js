@@ -98,7 +98,7 @@
       const qs = query && Object.keys(query).length ? '?' + new URLSearchParams(query).toString() : '';
       const token = store.get('dev.token');
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 15000);
+      const timer = setTimeout(() => controller.abort(), 60000);
       try {
         const res = await fetch(webApiUrl() + path + qs, {
           method,

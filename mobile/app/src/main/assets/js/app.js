@@ -947,7 +947,9 @@
     bindEvents();
     window.__setInsets(Bridge.getInsets());
 
-    const config = Bridge.getConfig();
+    // Despierta el servidor (Render gratis se duerme) mientras el usuario lee o escribe sus datos.
+    Bridge.request({ method: 'GET', path: '/health', query: {}, body: null, headers: {}, auth: false }).catch(() => {});
+
     const session = Bridge.getSession();
     await sleep(1000); // pantalla de bienvenida
 

@@ -43,7 +43,7 @@ final class NativeBridge {
 
     private static final String PREFS = "mistock_prefs";
     private static final String PREF_API_URL = "api_base_url";
-    private static final int TIMEOUT_MS = 15000;
+    private static final int TIMEOUT_MS = 60000; // Render gratis tarda hasta ~50 s en despertar
 
     private final Activity activity;
     private final Context appContext;
